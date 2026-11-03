@@ -1,0 +1,23 @@
+name: Build and test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check public files
+        run: python3 scripts/check-public.py
+      - name: Test input and output logic
+        run: make test
+      - name: Build universal app
+        run: ARCHS="arm64 x86_64" make app
+      - name: Package development artifact
+        run: ditto -c -k --sequesterRsrc --keepParent build/MicButton.app build/MicButton-development.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MicButton-development-unsigned
+          path: build/MicButton-development.zip

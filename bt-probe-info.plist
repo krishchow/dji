@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>local.dji.bt-probe</string>
+  <key>CFBundleName</key><string>DJI Bluetooth Probe</string>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>Inspect the paired DJI microphone's Bluetooth services to investigate its link button.</string>
+</dict></plist>
