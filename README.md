@@ -46,7 +46,7 @@ ARCHS="arm64 x86_64" make app       # universal macOS app
 open build/MicButton.app
 ```
 
-Output: `build/MicButton.app`. Building does **not** sign with Developer ID or notarize. Developer builds can require fresh privacy grants after recompilation; use the signed release for regular use.
+Output: `build/MicButton.app`. The build signs the app with the first **Apple Development** or **Developer ID Application** identity in your keychain, so Input Monitoring and Accessibility grants survive rebuilds. Choose one with `SIGN_IDENTITY="<name or hash>"`; with no identity (or `SIGN_IDENTITY=-`) it falls back to ad-hoc signing, and each rebuild then needs fresh privacy grants. Building does not notarize or apply release hardening; see `docs/releasing.md`.
 
 ```sh
 python3 scripts/check-public.py     # basic public-file hygiene
