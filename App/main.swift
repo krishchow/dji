@@ -1,8 +1,10 @@
 import AppKit
 import ApplicationServices
 import ServiceManagement
+import os
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    private let log = Logger(subsystem: "com.absurdism.micbutton", category: "mapping")
     private let receiver = Receiver()
     private let emitter = KeyboardEmitter()
     private let defaults = UserDefaults.standard
@@ -41,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSApp.terminate(nil)
             return
         }
+        log.notice("Diagnostic build started path=\(Bundle.main.bundlePath, privacy: .public)")
         defaults.register(defaults: ["enabled": true, "suppressVolume": true])
         enabled = defaults.bool(forKey: "enabled")
         suppressVolume = defaults.bool(forKey: "suppressVolume")
@@ -54,7 +57,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self?.refreshUI()
         }
         receiver.onPress = { [weak self] in
-            guard let self = self, self.enabled, !self.recording else { return }
+            guard let self = self else { return }
+            self.log.notice("Accepted press enabled=\(self.enabled, privacy: .public) recording=\(self.recording, privacy: .public)")
+            guard self.enabled, !self.recording else { return }
             self.pressCount += 1
             self.setActivity("Click \(self.pressCount) detected")
             self.emitter.send(self.shortcut) { [weak self] text in self?.setActivity(text) }
@@ -179,6 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func setActivity(_ text: String) {
+        log.notice("Activity \(text, privacy: .public)")
         activityLabel.stringValue = text
         menuActivity.title = text
     }

@@ -1,5 +1,40 @@
 # Receiver diagnostics
 
+## App diagnostics
+
+While MicButton runs, it writes timestamped events to macOS's unified log under
+`com.absurdism.micbutton`. These include receiver reports, filter decisions
+(`accepted`, `release`, `already-held`, `debounce`), output attempt numbers,
+modifier flags, each posted shortcut event, skips, and cancellation. “Sent” means
+events were posted; it does not establish that the destination app acted.
+This logs receiver input and generated shortcuts, not general keyboard typing.
+
+After an intermittent failure, note the time and save the recent logs promptly:
+
+```sh
+bash scripts/collect-diagnostics.sh       # last hour
+bash scripts/collect-diagnostics.sh 30m   # last 30 minutes
+```
+
+The script prints the saved file path under `build/diagnostics/` (ignored by Git).
+macOS controls unified-log retention; this is not a permanent archive, and missing
+records do not prove that no event occurred. A bounded live capture ending does
+not stop the app from logging. Quit MicButton to stop its event logging.
+
+For live viewing:
+
+```sh
+/usr/bin/log stream --style compact --level debug \
+  --predicate 'subsystem == "com.absurdism.micbutton"'
+```
+
+After rebuilding a previously Developer ID–signed app, sign the new bundle with
+the same Developer ID identity before launching it. `make app` does not sign it.
+An ad-hoc rebuild does not match the existing privacy grants, even if Settings
+still shows them enabled. Follow the signing step in [releasing.md](releasing.md).
+
+## Hardware probes
+
 Build with `make probes`. These programs are for investigation; the menu-bar app does not depend on them.
 
 ## USB

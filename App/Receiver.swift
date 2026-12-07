@@ -52,9 +52,11 @@ final class Receiver {
             let element = IOHIDValueGetElement(value)
             let device = IOHIDElementGetDevice(element)
             owner.log.notice("HID value report=\(IOHIDElementGetReportID(element), privacy: .public) page=\(IOHIDElementGetUsagePage(element), privacy: .public) usage=\(IOHIDElementGetUsage(element), privacy: .public) value=\(IOHIDValueGetIntegerValue(value), privacy: .public)")
-            if owner.filter.consume(device: owner.id(device), report: IOHIDElementGetReportID(element),
+            let accepted = owner.filter.consume(device: owner.id(device), report: IOHIDElementGetReportID(element),
                 page: IOHIDElementGetUsagePage(element), usage: IOHIDElementGetUsage(element),
-                value: IOHIDValueGetIntegerValue(value), now: ProcessInfo.processInfo.systemUptime) {
+                value: IOHIDValueGetIntegerValue(value), now: ProcessInfo.processInfo.systemUptime)
+            owner.log.notice("Filter device=\(owner.id(device), privacy: .public) decision=\(owner.filter.decision, privacy: .public)")
+            if accepted {
                 owner.onPress?()
             }
         }, context)

@@ -57,14 +57,21 @@ enum KeyPlan {
 }
 
 struct PressFilter {
+    private(set) var decision = "unrelated"
     private var held: Set<UInt64> = []
     private var last: [UInt64: TimeInterval] = [:]
     mutating func remove(_ device: UInt64) { held.remove(device); last.removeValue(forKey: device) }
     mutating func consume(device: UInt64, report: UInt32, page: UInt32, usage: UInt32, value: Int, now: TimeInterval) -> Bool {
+        decision = "unrelated"
         guard report == 6, page == 12, usage == 233 else { return false }
-        if value == 0 { held.remove(device); return false }
-        guard value == 1, held.insert(device).inserted else { return false }
+        if value == 0 { decision = "release"; held.remove(device); return false }
+        decision = "nonbinary"
+        guard value == 1 else { return false }
+        decision = "already-held"
+        guard held.insert(device).inserted else { return false }
+        decision = "debounce"
         guard now - (last[device] ?? -.infinity) >= 0.15 else { return false }
+        decision = "accepted"
         last[device] = now
         return true
     }
