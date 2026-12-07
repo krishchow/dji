@@ -21,4 +21,24 @@ else
   cp "build/MicButton-${archs}" "$app_bundle/Contents/MacOS/MicButton"
 fi
 shasum -a 256 App/*.swift App/Bridging.h App/Info.plist scripts/build-app.sh LICENSE > "${app_bundle}.source.sha256"
-printf 'Built %s (%s). Developer ID signing and notarization are separate release steps.\n' "$app_bundle" "$archs"
+
+# Sign with a stable keychain identity so macOS privacy grants (Input Monitoring,
+# Accessibility) survive rebuilds. An ad-hoc signature changes with every build.
+# SIGN_IDENTITY overrides the choice; SIGN_IDENTITY=- forces ad-hoc signing.
+sign_identity="${SIGN_IDENTITY:-}"
+if [[ -z "$sign_identity" ]]; then
+  identities="$(security find-identity -v -p codesigning 2>/dev/null || true)"
+  for kind in "Apple Development" "Developer ID Application"; do
+    sign_identity="$(awk -v kind="\"$kind:" 'index($0, kind) { print $2; exit }' <<<"$identities")"
+    [[ -n "$sign_identity" ]] && break
+  done
+fi
+if [[ -z "$sign_identity" || "$sign_identity" == "-" ]]; then
+  codesign --force --sign - "$app_bundle"
+  signed_with="ad-hoc; privacy grants reset on each rebuild"
+else
+  codesign --force --sign "$sign_identity" "$app_bundle"
+  signed_with="$(codesign -dvv "$app_bundle" 2>&1 | awk -F= '/^Authority=/ && !seen++ { print $2 }')"
+fi
+codesign --verify --strict "$app_bundle"
+printf 'Built %s (%s), signed: %s. Notarization is a separate release step.\n' "$app_bundle" "$archs" "$signed_with"
