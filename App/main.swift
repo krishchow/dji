@@ -35,10 +35,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let menuShortcut = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let menuActivity = NSMenuItem(title: "Last click: none received yet", action: nil, keyEquivalent: "")
     private let pauseItem = NSMenuItem(title: "Pause mapping", action: nil, keyEquivalent: "")
+    private var restarting = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        startMapping()
+    }
+
+    private func startMapping(retries: Int = 50) {
         if let bundleID = Bundle.main.bundleIdentifier,
            let other = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) {
+            // Let the previous instance finish launching us and release the USB receiver.
+            if retries > 0, CommandLine.arguments.dropFirst().elementsEqual(["--restart-from", String(other.processIdentifier)]) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100)) {
+                    self.startMapping(retries: retries - 1)
+                }
+                return
+            }
             other.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
             NSApp.terminate(nil)
             return
@@ -108,6 +120,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         retry.target = self
         menu.addItem(retry)
         menu.addItem(.separator())
+        let restart = NSMenuItem(title: "Restart MicButton", action: #selector(restart), keyEquivalent: "")
+        restart.target = self
+        menu.addItem(restart)
         let quit = NSMenuItem(title: "Quit MicButton", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
@@ -225,6 +240,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
     @objc private func reconnect() { refreshPermissions(force: true) }
+    @objc private func restart() {
+        guard !restarting else { return }
+        restarting = true
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        config.activates = false
+        config.arguments = ["--restart-from", String(ProcessInfo.processInfo.processIdentifier)]
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { app, error in
+            DispatchQueue.main.async {
+                guard let app, app.processIdentifier != ProcessInfo.processInfo.processIdentifier, !app.isTerminated else {
+                    self.restarting = false
+                    let alert = NSAlert()
+                    alert.messageText = "Couldn’t restart MicButton"
+                    alert.informativeText = error?.localizedDescription ?? "Check that MicButton.app is still installed and try again."
+                    alert.runModal()
+                    return
+                }
+                NSApp.terminate(nil)
+            }
+        }
+    }
     @objc private func toggleEnabled() {
         enabled.toggle(); defaults.set(enabled, forKey: "enabled"); refreshPermissions(force: true)
     }

@@ -21,6 +21,8 @@ Download the app archive from [GitHub Releases](https://github.com/krishchow/dji
 
 Each click sends a **tap**, not a latched or held key. Configure the destination app’s own shortcut accordingly. MicButton has no dependency on any particular dictation app.
 
+If clicks stop working, open the microphone menu and choose **Reconnect receiver** to refresh the USB connection or **Restart MicButton** to relaunch the app. Restarting keeps your saved shortcut and pause setting.
+
 The power button keeps its normal noise-cancellation behavior. Long presses remain handled by the microphone’s firmware. Mapping pauses while recording a shortcut. If a keyboard modifier is already held, MicButton skips the click to avoid emitting an unintended combination.
 
 “Prevent the receiver’s volume-key action” claims only its HID controls, not USB audio. Uncheck it if another application needs shared access to the controls; clicks may then also raise system volume. Pausing or quitting releases the controls.
